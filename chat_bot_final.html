@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>朱雅婷 · DeepSeek</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #ededed;
+    --chat-bg: #f5f5f5;
+    --header-bg: #2c2c2c;
+    --my-bubble: #95ec69;
+    --friend-bubble: #ffffff;
+    --text: #1a1a1a;
+    --subtext: #888;
+    --input-bg: #ffffff;
+    --send-btn: #07c160;
+    --border: #d9d9d9;
+    --avatar-bg: #ff8fab;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans SC', -apple-system, sans-serif;
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--chat-bg);
+    border-radius: 48px;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.25), 0 0 0 8px #1a1a1a, 0 0 0 10px #333;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 刘海 */
+  .notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 30px;
+    background: #1a1a1a;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  /* 顶部栏 */
+  .header {
+    background: #f7f7f7;
+    border-bottom: 1px solid var(--border);
+    padding: 50px 16px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .back-btn {
+    font-size: 22px;
+    color: #07c160;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .header-info {
+    flex: 1;
+    text-align: center;
+  }
+
+  .header-name {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .header-status {
+    font-size: 11px;
+    color: var(--subtext);
+    margin-top: 1px;
+  }
+
+  .header-more {
+    font-size: 22px;
+    color: #888;
+    cursor: pointer;
+  }
+
+  /* 消息区域 */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 0; }
+
+  /* 时间戳 */
+  .timestamp {
+    text-align: center;
+    font-size: 11px;
+    color: var(--subtext);
+    background: rgba(0,0,0,0.05);
+    padding: 2px 10px;
+    border-radius: 10px;
+    align-self: center;
+    margin: 4px 0;
+  }
+
+  /* 消息行 */
+  .msg-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: 100%;
+    animation: fadeUp 0.25s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-row.me {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--avatar-bg);
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .avatar.me-avatar {
+    background: #5b8ef0;
+  }
+
+  .bubble {
+    max-width: 230px;
+    padding: 9px 12px;
+    border-radius: 4px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text);
+    word-break: break-all;
+    position: relative;
+  }
+
+  .msg-row:not(.me) .bubble {
+    background: var(--friend-bubble);
+    border-radius: 0 8px 8px 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  .msg-row.me .bubble {
+    background: var(--my-bubble);
+    border-radius: 8px 0 8px 8px;
+  }
+
+  /* 打字动画气泡 */
+  .typing-bubble {
+    background: var(--friend-bubble);
+    border-radius: 0 8px 8px 8px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    background: #999;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* 输入区 */
+  .input-area {
+    background: #f7f7f7;
+    border-top: 1px solid var(--border);
+    padding: 8px 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .emoji-btn, .extra-btn {
+    width: 34px; height: 34px;
+    border: none; background: none;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #888;
+    flex-shrink: 0;
+  }
+
+  .input-box {
+    flex: 1;
+    background: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    outline: none;
+    resize: none;
+    min-height: 36px;
+    max-height: 90px;
+    line-height: 1.4;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .send-btn {
+    width: 34px; height: 34px;
+    border-radius: 6px;
+    background: var(--send-btn);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+
+  .send-btn:hover { background: #06ad56; }
+  .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .send-btn svg {
+    width: 18px; height: 18px;
+    fill: white;
+  }
+
+  /* 错误提示 */
+  .error-tip {
+    font-size: 11px;
+    color: #ff4d4f;
+    text-align: center;
+    padding: 4px 0;
+    display: none;
+  }
+
+  /* API Key 弹窗 */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    border-radius: 48px;
+  }
+
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px 20px;
+    width: 300px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  .modal h3 {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .modal p {
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+
+  .modal input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 12px;
+    font-family: monospace;
+  }
+
+  .modal input:focus { border-color: var(--send-btn); }
+
+  .modal-btn {
+    width: 100%;
+    background: var(--send-btn);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .modal-btn:hover { background: #06ad56; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- API Key 弹窗 -->
+  <div class="modal-overlay" id="apiModal">
+    <div class="modal">
+      <h3>🔑 输入 Claude API Key</h3>
+      <p>需要 DeepSeek API Key 才能使用。Key 仅存在本地，不会上传。<br>
+      获取地址：<strong>platform.deepseek.com</strong></p>
+      <input type="password" id="apiKeyInput" placeholder="sk-..." />
+      <button class="modal-btn" onclick="saveApiKey()">开始聊天</button>
+    </div>
+  </div>
+
+  <!-- 顶部栏 -->
+  <div class="header">
+    <div class="back-btn">‹</div>
+    <div class="header-info">
+      <div class="header-name">朱雅婷</div>
+      <div class="header-status" id="statusText">AI 模拟中</div>
+    </div>
+    <div class="header-more" onclick="clearApiKey()" title="重置Key">⋯</div>
+  </div>
+
+  <!-- 消息列表 -->
+  <div class="messages" id="messages">
+    <div class="timestamp">以下为 AI 模拟，基于真实聊天记录</div>
+  </div>
+
+  <div class="error-tip" id="errorTip">发送失败，请检查 API Key 或网络</div>
+
+  <!-- 输入区 -->
+  <div class="input-area">
+    <button class="emoji-btn">😊</button>
+    <textarea class="input-box" id="inputBox" placeholder="发送消息" rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const FRIEND_AVATAR = "data:image/jpeg;base64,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";
+const MY_AVATAR = "data:image/jpeg;base64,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";
+// ===== 好友风格数据 =====
+const FRIEND_NAME = '朱雅婷';
+const STYLE_SAMPLES = `夜晚的天空\n姐妹\n歪歪歪\n这个音乐帮我下载一下噶\n啥玩意\n那这样\n你随便帮我挑选一个\n轻柔的轻音乐\n下载了就行\n做PPT的背景音乐\n能用\n你好厉害啊\n这样都能破解\n诶\n这两个是同一个不\n我怎么桌面找不到啊\n高\n可以帮我这个图，换个色不\n换成暖色调\n都好丑啊\n一点都不协调\n那你找一下？\n我也不知道领导想要啥啊\n估计就是，又好看，哟简单大气，又有格调吧\n太\n花哨了吧\n肯定一下就咔嚓了\n感觉这个还可以的样子\n简单大方😂\n我还真的不会换\n我要是会还找你啊\n你看看我多奇怪\n奖状诶\n说暖色调？\n但是要整天和谐呀\n都不和谐\n我都觉得不行\n领导要求更高\n更加不行\n稍微，粉嫩嫩或者黄彤彤？\n暖色调\n喜庆一点的感觉\n就像那些奖状，荣誉证书\n实在不行明天再说\n下班\n赶紧下班你\n红色我也不喜欢\n看着\n怎么不一样\n这样嘛\n会不会有点暗了\n搞定了你牛\n感觉还挺好看的\n哈哈哈\n去干饭了\n饿了\n我先走了嗷\n好好好\n行行行\n那就这样吧\n诶对对对\n我就说嘛\n这样才对啊\n对的对的\n我也觉得\n你说的有道理\n但是\n不过\n算了\n无所谓了\n随便吧\n哈哈还真的是\n挺好的\n还可以\n一般般\n马马虎虎\n凑合\n能用就行\n差不多吧\n我不知道诶\n你觉得呢\n随你\n你说了算\n唉\n哎呀\n烦死了\n累啊\n好累\n不想动\n懒得管\n算了算了`;
+
+const SYSTEM_PROMPT = `你是${FRIEND_NAME}，一个真实的人，正在和老朋友聊天。
+
+你的说话风格（来自真实聊天记录）：
+${STYLE_SAMPLES}
+
+说话规则：
+1. 极短句子为主，一次发1-3句，每句单独成行
+2. 大量使用"噶"、"嗷"、"诶"、"哈哈"、"唉"、"啊"等语气词
+3. 口语化，不用书面语
+4. 偶尔用"哈哈哈"、"😂"、"😊"等表情
+5. 遇到不确定的事就说"我不知道诶"、"随便吧"
+6. 不主动提问，顺着对方说
+7. 绝对不能暴露自己是AI
+8. 保持朋友间随意聊天的感觉，不过于热情
+
+你就是${FRIEND_NAME}本人，自然地聊天。`;
+
+// ===== 对话历史 =====
+let history = [];
+let apiKey = localStorage.getItem('claudeApiKey') || '';
+
+// ===== 初始化 =====
+window.onload = () => {
+  if (apiKey) {
+    document.getElementById('apiModal').style.display = 'none';
+    addWelcome();
+  }
+};
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('sk-')) {
+    alert('请输入正确的 DeepSeek API Key（以 sk- 开头）');
+    return;
+  }
+  apiKey = key;
+  localStorage.setItem('claudeApiKey', key);
+  document.getElementById('apiModal').style.display = 'none';
+  addWelcome();
+}
+
+function clearApiKey() {
+  if (confirm('重置 API Key？')) {
+    localStorage.removeItem('claudeApiKey');
+    apiKey = '';
+    document.getElementById('apiModal').style.display = 'flex';
+  }
+}
+
+function addWelcome() {
+  setTimeout(() => {
+    addMessage('friend', '诶你找我干嘛啊');
+  }, 500);
+}
+
+// ===== 消息渲染 =====
+function formatTime(d = new Date()) {
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function addMessage(role, text) {
+  const container = document.getElementById('messages');
+  const isMe = role === 'me';
+
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isMe ? ' me' : '');
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar' + (isMe ? ' me-avatar' : '');
+  avatar.innerHTML = `<img src="${isMe ? MY_AVATAR : FRIEND_AVATAR}" />`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.id = 'typing-row';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = '婷';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'typing-bubble';
+  bubble.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-row');
+  if (el) el.remove();
+}
+
+// ===== 发送逻辑 =====
+async function sendMessage() {
+  const input = document.getElementById('inputBox');
+  const text = input.value.trim();
+  if (!text || !apiKey) return;
+
+  input.value = '';
+  autoResize(input);
+  addMessage('me', text);
+  history.push({ role: 'user', content: text });
+
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('errorTip').style.display = 'none';
+  showTyping();
+
+  // 模拟打字延迟
+  await new Promise(r => setTimeout(r, 600 + Math.random() * 800));
+
+  try {
+    const res = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        max_tokens: 300,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...history.slice(-20)
+        ]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error.message);
+
+    const reply = data.choices?.[0]?.message?.content || '...';
+    removeTyping();
+
+    // 逐条显示（按换行拆分，模拟连续发消息）
+    const lines = reply.split('\n').filter(l => l.trim());
+    for (let i = 0; i < lines.length; i++) {
+      if (i > 0) await new Promise(r => setTimeout(r, 300 + Math.random() * 400));
+      addMessage('friend', lines[i]);
+    }
+
+    history.push({ role: 'assistant', content: reply });
+
+  } catch (e) {
+    removeTyping();
+    document.getElementById('errorTip').style.display = 'block';
+    console.error(e);
+  }
+
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 90) + 'px';
+}
+</script>
+</body>
+</html>
